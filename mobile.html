@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';img-src data:;style-src 'unsafe-inline';script-src 'unsafe-inline'">
 <title>UAI</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -96,12 +96,15 @@ dialog p{margin-top:15px}
 <section id=chat hidden>
 <div class=row><button id=back>‹ Models</button><h2 id=active></h2><button id=clear>New</button></div>
 <div class=row><small id=stats></small><select id=context aria-label="Context window"><option value=2048>2K</option><option value=4096>4K</option><option value=8192>8K</option></select></div>
+<div class=row><select id=device aria-label="Text engine"><option value=0>Auto</option><option value=4>CPU</option><option value=-1>Vulkan GPU</option></select><button id=tune>Auto-tune ↗</button></div>
 <div id=log aria-live=polite></div>
-<div class=row><textarea rows=2 placeholder="Message your AI…" id=input></textarea><button id=send aria-label="Send or stop">↑</button></div>
+<div class=row id=preview hidden><img width=64 id=photo alt="Attachment"><small>SmolVLM · one question</small><button id=detach>Remove</button></div>
+<div class=row><button id=attach aria-label="Image recognition">Photo</button><textarea rows=2 placeholder="Message your AI…" id=input></textarea><button id=send aria-label="Send or stop">↑</button></div>
 </section>
+<dialog id=tools><div class=row><small class=tag id=toolName></small><button id=dismiss>Close</button></div><h2 id=headline></h2><p id=report style="white-space:pre-line;line-height:1.65"></p><button class=action id=run></button><button id=sample style="width:100%">Try a sample image</button></dialog>
 <dialog id=library><div class=row><small class=tag id=title></small><button id=done>Close</button></div><h2>Choose a model</h2><p id=budget></p><div id=options></div></dialog>
 <dialog id=details><small class=tag>Hardware check</small><h2>Inside your phone</h2><div id=hw></div>
-<p>UAI uses your CPU. A longer context fits more conversation but can slow replies and use more memory. Chats stay in memory until you start over or close the app.</p><button class=action id=close>Done</button></dialog>
+<p>Run Auto-tune in chat to compare available engines. A longer context fits more conversation but can slow replies and use more memory. Chats stay in memory until you start over or close the app.</p><button class=action id=close>Done</button></dialog>
 <dialog id=confirm><h2 id=question></h2><p id=detail></p><button class=action id=yes></button><button id=no style="width:100%">Cancel</button></dialog>
 <script>
 const $=s=>document.querySelector(s),modes=[...document.querySelectorAll('.modes button')];
@@ -161,7 +164,7 @@ const safe=s=>s.replace(/<\|/g,'< |');
 function home(){
  info=JSON.parse(api.info());
  $('#phone').textContent='Your hardware';
- $('#spec').textContent=gb(info.ram)+' RAM · '+info.cores+' cores · CPU inference';
+ $('#spec').textContent=gb(info.ram)+' RAM · '+info.cores+' cores · '+(info.gpu?'Vulkan':'CPU');
  modes.forEach((el,i)=>{el.classList.toggle('on',kind()===i);el.setAttribute('aria-pressed',kind()===i);el.disabled=busy});
  const installed=info.installed[mode],partial=info.partial[mode];
  $('#model').textContent=catalog[mode].name;
@@ -185,7 +188,7 @@ $('#hardware').onclick=()=>{
  let gpu='Unavailable';
  try{const gl=document.createElement('canvas').getContext('webgl');const ext=gl.getExtension('WEBGL_debug_renderer_info');gpu=gl.getParameter(ext?ext.UNMASKED_RENDERER_WEBGL:gl.RENDERER);gl.getExtension('WEBGL_lose_context')?.loseContext()}catch(e){}
  $('#hw').textContent='';
- for(const [k,v] of Object.entries({'Phone':info.phone,'Chip':info.chip,'Graphics':gpu,'CPU cores':info.cores,'Inference':info.threads+' CPU threads','Available RAM':gb(info.free)+' / '+gb(info.ram),'Free storage':gb(info.disk)})){
+ for(const [k,v] of Object.entries({'Phone':info.phone,'Chip':info.chip,'Graphics':gpu,'CPU cores':info.cores,'Inference':info.gpu?'CPU + Vulkan':'CPU','Available RAM':gb(info.free)+' / '+gb(info.ram),'Free storage':gb(info.disk)})){
  const el=document.createElement('div');el.className='row';el.textContent=k;const b=document.createElement('b');b.textContent=v;el.appendChild(b);$('#hw').appendChild(el)}
  $('#details').showModal()
 };
@@ -199,46 +202,91 @@ $('#main').onclick=()=>{
  })
 };
 $('#remove').onclick=()=>ask('Remove model?','This clears the selected model and its chat from this phone.','Remove',()=>{if(api.remove(mode)){histories[mode]=[];home()}else $('#msg').textContent='Could not remove model.'});
-function bubble(role,text){
+function bubble(role,text,vision=false,thumb=''){
  const el=document.createElement('div');el.className='turn '+role;
- if(role==='assistant'){const label=document.createElement('small');label.textContent='UAI / '+names[kind()];el.appendChild(label)}
+ if(role==='assistant'){const label=document.createElement('small');label.textContent='UAI / '+(vision?'SmolVLM':names[kind()]);el.appendChild(label)}
+ if(thumb){const pic=new Image();pic.src=thumb;pic.style='display:block;width:120px;border-radius:9px;margin-bottom:9px';el.appendChild(pic)}
  const body=document.createElement('span');body.textContent=text;el.appendChild(body);$('#log').appendChild(el);
  $('#log').scrollTop=$('#log').scrollHeight;return body
 }
 function redraw(){
- $('#log').textContent='';$('#stats').textContent=catalog[mode].name+' · CPU';
+ $('#log').textContent='';$('#stats').textContent=catalog[mode].name;refresh();
  if(!histories[mode].length)bubble('assistant','What would you like to work on?');
- for(const m of histories[mode])bubble(m.role,m.text)
+ for(const m of histories[mode])bubble(m.role,m.text,m.vision,m.thumb)
 }
 function openChat(){
  chatting=true;$('#home').hidden=true;$('#chat').hidden=false;$('#active').textContent=names[kind()];
  $('#context').value=contexts[mode];redraw();window.scrollTo(0,0)
 }
 function goBack(){
+ if(!busy&&document.querySelector('dialog[open]')){document.querySelector('dialog[open]').close();return}
  if(busy){api.halt();return}
  if(!chatting){api.exit();return}
- chatting=false;$('#chat').hidden=true;$('#home').hidden=false;$('#input').blur();$('#input').value='';home();draw()
+ detach();chatting=false;$('#chat').hidden=true;$('#home').hidden=false;$('#input').blur();$('#input').value='';home();draw()
 }
-$('#back').onclick=goBack;$('#context').onchange=()=>contexts[mode]=Number($('#context').value);
-$('#clear').onclick=()=>{histories[mode]=[];redraw()};
-function lock(flag){busy=flag;$('#clear').disabled=$('#context').disabled=$('#back').disabled=flag;$('#send').textContent=flag?'■':'↑'}
+$('#back').onclick=goBack;$('#context').onchange=()=>{contexts[mode]=Number($('#context').value);refresh()};
+$('#clear').onclick=()=>{detach();histories[mode]=[];redraw()};
+let job='',attached=false;
+function refresh(){
+ const opts=$('#device').options;
+ opts[0].textContent='Auto · '+api.engine(mode,contexts[mode]);opts[1].value=info.threads;opts[2].disabled=!info.gpu;
+}
+function detach(){attached=false;$('#preview').hidden=true;$('#photo').removeAttribute('src');api.clearImage()}
+$('#detach').onclick=detach;
+const panel=$('#tools'),report=$('#report'),run=$('#run');
+function tool(t){
+ info=JSON.parse(api.info());
+ const local=api.staged(13)&&api.staged(14);
+ $('#toolName').textContent=t?'Auto-tune / '+contexts[mode]+' tokens':'Local vision / CPU';
+ $('#headline').textContent=t?catalog[mode].name:'SmolVLM 256M';
+ report.textContent=t?((api.scores(mode,contexts[mode])&&api.scores(mode,contexts[mode])+'\nBest fit · '+api.engine(mode,contexts[mode]))||'Compare CPU settings'+(info.gpu?' and Vulkan':'')+' with a short test. Auto saves the fastest token rate for this model and context.'):info.vision?'Ask about a single photo. The image stays on your phone. Small details can be wrong.':local?'Verify and import the two local vision files.':'Download both vision files from Hugging Face (279 MB). Wi-Fi recommended.';
+ $('#sample').hidden=t||!info.vision;
+ run.textContent=t?'Run benchmark':info.vision?'Choose photo':local?'Import vision':'Download vision';
+ run.onclick=()=>{
+  if(busy){api.halt();return}
+  if(!t&&info.vision){panel.close();api.pick();return}
+  lock(true);job=t?'tune':'vision';run.textContent='Stop';report.textContent='Preparing…';
+  if(t)api.tune(mode,contexts[mode]);else api.getVision()
+ };
+ if(!panel.open)panel.showModal()
+}
+$('#sample').onclick=()=>{panel.close();api.example()};
+$('#tune').onclick=()=>tool(true);$('#attach').onclick=()=>tool(false);
+$('#dismiss').onclick=()=>panel.close();panel.oncancel=e=>{if(busy)e.preventDefault()};
+function lock(flag){busy=flag;for(const id of ['device','attach','detach','tune','dismiss'])$('#'+id).disabled=flag;$('#clear').disabled=$('#context').disabled=$('#back').disabled=flag;$('#send').textContent=flag?'■':'↑'}
 $('#send').onclick=()=>{
  if(busy){api.halt();return}
- const text=$('#input').value.trim();if(!text)return;
+ const text=$('#input').value.trim()||(attached?'Describe this image in one sentence.':'');if(!text)return;
  if(!histories[mode].length)$('#log').textContent='';
- histories[mode].push({role:'user',text});bubble('user',text);$('#input').value='';
+ let thumb='';
+ if(attached&&$('#photo').naturalWidth){
+  const c=document.createElement('canvas'),img=$('#photo');c.width=192;c.height=Math.min(384,Math.max(1,192*img.naturalHeight/img.naturalWidth));
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);thumb=c.toDataURL('image/jpeg',.8);
+ }
+ histories[mode].push({role:'user',text,thumb,vision:attached});bubble('user',text,attached,thumb);$('#input').value='';
  reply=bubble('assistant','Reading your message…');current='';speed=0;lock(true);
  $('#stats').textContent='Running locally…';
+ if(attached){reply.parentNode.firstChild.textContent='UAI / SmolVLM';api.askImage(safe(text).replaceAll('<__media__>',''));return}
  let prompt='<|im_start|>system\nYou are a helpful assistant.<|im_end|>\n';
- for(const m of histories[mode])prompt+='<|im_start|>'+m.role+'\n'+safe(m.text)+'<|im_end|>\n';
- api.send(mode,prompt+'<|im_start|>assistant\n',contexts[mode])
+ for(const m of histories[mode])if(!m.vision)prompt+='<|im_start|>'+m.role+'\n'+safe(m.text)+'<|im_end|>\n';
+ api.send(mode,prompt+'<|im_start|>assistant\n',contexts[mode],Number($('#device').value))
 };
 function receive(type,text,value){
+ if(type==='image'){attached=true;$('#preview').hidden=false;$('#photo').src='data:image/jpeg;base64,'+text;return}
+ if(type==='photoError'){$('#stats').textContent=text;return}
+ if(job){
+  if(type==='trial'||type==='progress'){report.textContent=text;return}
+  lock(false);const t=job==='tune';job='';if(type==='tuned')$('#device').value=0;
+  refresh();tool(t);
+  if(type==='error'||type==='stopped')report.textContent=text||'Stopped';
+  return
+ }
+ if(attached&&type!=='reply')detach();
  if(type==='progress'){$('#fill').style.width=value+'%';$('#msg').textContent=text;return}
  if(type==='reply'){reply.textContent=current=text;speed=value;$('#stats').textContent=value.toFixed(1)+' tok/s';$('#log').scrollTop=$('#log').scrollHeight;return}
  if(!chatting){busy=false;home();if(type==='installed')openChat();else $('#msg').textContent=type==='error'?text:'Paused. Resume whenever you’re ready.';return}
  lock(false);
- if(current)histories[mode].push({role:'assistant',text:current});
+ if(current)histories[mode].push({role:'assistant',text:current,vision:histories[mode].at(-1).vision});
  else {const prev=histories[mode].pop();$('#input').value=prev.text;reply.textContent=text}
  $('#stats').textContent=type==='done'?speed.toFixed(1)+' tok/s · '+text:type==='error'?'Try again':'Stopped';
  $('#log').scrollTop=$('#log').scrollHeight
@@ -248,6 +296,7 @@ function draw(){let a=$('canvas'),g=a.getContext('2d'),w=a.width=a.clientWidth*2
 for(let j=0;j<155;j++){let b=j/155*6.283;g.beginPath();for(let k=0;k<=600;k++){let u=k/600*Math.PI*2,v=b+u*2+.5*Math.sin(3*u),r=.94+(.33+.12*Math.sin(3*u))*Math.cos(v),x=r*Math.cos(u),y=r*Math.sin(u)*.72+.34*Math.sin(v)+.14*Math.cos(2*u);g.lineTo(x,y)}g.strokeStyle=j%9?'rgba(255,69,16,.39)':'rgba(255,182,99,.85)';g.lineWidth=j%9?.0016:.003;g.stroke()}}
 draw();window.onresize=draw
 </script></html>
+
 
 
 

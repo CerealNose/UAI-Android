@@ -102,5 +102,21 @@
     "path": "mradermacher/Qwen2.5-Coder-0.5B-Instruct-Uncensored-GGUF/resolve/58dd31dc656b775ca7c6dfd67cec9d6837a76bdc/Qwen2.5-Coder-0.5B-Instruct-Uncensored.Q4_K_M.gguf",
     "bytes": 397808928,
     "sha256": "33ff78895c05467c614fb1beaed8bca145a77dd4f8f4a43e6ac8fa8d75876828"
+  },
+  {
+    "name": "SmolVLM 256M",
+    "mode": 2,
+    "task": "Vision",
+    "bytes": 175054528,
+    "sha256": "2a31195d3769c0b0fd0a4906201666108834848db768af11de1d2cef7cd35e65",
+    "path": "ggml-org/SmolVLM-256M-Instruct-GGUF/resolve/b9e4379657e1450d04d02eec8e345667265b0a00/SmolVLM-256M-Instruct-Q8_0.gguf"
+  },
+  {
+    "name": "SmolVLM 256M projector",
+    "mode": 2,
+    "task": "Vision",
+    "bytes": 103769856,
+    "sha256": "7e943f7c53f0382a6fc41b6ee0c2def63ba4fded9ab8ed039cc9e2ab905e0edd",
+    "path": "ggml-org/SmolVLM-256M-Instruct-GGUF/resolve/b9e4379657e1450d04d02eec8e345667265b0a00/mmproj-SmolVLM-256M-Instruct-Q8_0.gguf"
   }
 ]

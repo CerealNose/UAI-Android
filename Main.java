@@ -16,9 +16,91 @@ import org.json.*;
 
 public class Main extends Activity {
     static { System.loadLibrary("uai"); }
-    private native int infer(String file, byte[] prompt, int window, int threads);
+    private native int infer(String file, byte[] prompt, int window, int threads, int layers, int limit, String projection, byte[] picture);
     private native void cancel();
     private WebView web;
+    private volatile byte[] photo;
+    private String fault=""; public void backendError(String s){fault=s;} private boolean tuning;
+    private android.content.SharedPreferences settings;
+    private long end;
+    private static final int VISION=13;
+    private static final int PROJ=14;
+    private String profile(int id,int ctx){return "p"+id+"-"+ctx;}
+    private boolean hasGPU(){
+        return getPackageManager().hasSystemFeature("android.hardware.vulkan.version",0x00401000);
+    }
+    private boolean ready(int i){return file(i,false).length()==SIZE[i];}
+    private String device(int config){return config<0?"Vulkan GPU":"CPU x"+config;}
+    private int run(int i,String prompt,int ctx,int config,int limit,byte[] image){
+        fault="";answer.reset();tokens=0;first=last=end=0;
+        if(config<0)settings.edit().putBoolean("gpuRunning",true).commit();
+        try{
+            return infer(file(i,false).getPath(),prompt.getBytes(StandardCharsets.UTF_8),ctx,
+                 config<0?threads():config,config<0?99:0,limit,image==null?null:file(PROJ,false).getPath(),image);
+        }finally{
+            if(config<0)settings.edit().remove("gpuRunning").commit();
+        }
+    }
+    private void benchmark(int id,int ctx)throws Exception{
+        final String task="<|im_start|>user\nWrite the numbers from one to fifty in order, one per line.<|im_end|>\n<|im_start|>assistant\n";
+        String key=profile(id,ctx);
+        int best=0;
+        double high=0;
+        StringBuilder summary=new StringBuilder();
+        tuning=true;
+        try{
+            int fast=threads(),small=Math.max(1,fast/2);
+            int[] trials=hasGPU()&&!settings.getBoolean("gpuBlocked",false)?new int[]{-1,small,fast}:new int[]{small,fast};
+            for(int config:trials){
+                if(stop)return;
+                event("trial",summary+"Testing "+device(config)+"...",0);
+                int rc=run(id,task,ctx,config,24,null);
+                if(stop)return;
+                if(rc<0||tokens<8||end<=first){summary.append(device(config)+" unavailable on this device\n");continue;}
+                double tps=1000.0*(tokens-1)/(end-first);
+                summary.append(String.format(java.util.Locale.US,"%s   %.2f tok/s\n",device(config),tps));
+                if(tps>high){
+                    high=tps;best=config;
+                }
+            }
+        }finally{tuning=false;}
+        if(stop)return;
+        if(best==0)throw new IOException("No successful trials. Previous settings kept.");
+        settings.edit().putInt(key,best).putString(key+"-scores",summary.toString()).apply();
+        event("trial",summary+"Saved: "+device(best),high);
+    }
+    private byte[] decode(android.net.Uri uri)throws Exception{
+        android.graphics.BitmapFactory.Options o=new android.graphics.BitmapFactory.Options();
+        o.inSampleSize=1;o.inJustDecodeBounds=true;
+        try(InputStream in=getContentResolver().openInputStream(uri)){
+            android.graphics.BitmapFactory.decodeStream(in,null,o);
+        }
+        if(o.outWidth<=0||o.outHeight<=0)throw new IOException("Choose a supported photo.");
+        while(Math.max(o.outWidth,o.outHeight)/o.inSampleSize>1024)o.inSampleSize*=2;
+        o.inJustDecodeBounds=false;
+        android.graphics.Bitmap bm;
+        try(InputStream in=getContentResolver().openInputStream(uri)){
+            bm=android.graphics.BitmapFactory.decodeStream(in,null,o);
+        }
+        if(bm==null)throw new IOException("Cannot open this image.");
+        int w=bm.getWidth(),h=bm.getHeight();
+        float scale=Math.min(1f,512f/Math.max(w,h));
+        android.graphics.Bitmap resized=android.graphics.Bitmap.createScaledBitmap(bm,Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)),true);
+        ByteArrayOutputStream out=new ByteArrayOutputStream();
+        resized.compress(android.graphics.Bitmap.CompressFormat.JPEG,90,out);
+        resized.recycle();if(resized!=bm)bm.recycle();
+        return out.toByteArray();
+    }
+    @Override protected void onActivityResult(int request,int result,android.content.Intent data){
+        super.onActivityResult(request,result,data);
+        if(request!=91||result!=RESULT_OK||data==null||data.getData()==null)return;
+        pool.execute(()->{
+            try{
+                photo=decode(data.getData());
+                event("image",android.util.Base64.encodeToString(photo,android.util.Base64.NO_WRAP),0);
+            }catch(Exception e){event("photoError","Could not open this image.",0);}
+        });
+    }
     private final ExecutorService pool = Executors.newSingleThreadExecutor();
     private final AtomicBoolean busy = new AtomicBoolean();
     private volatile boolean stop, dead;
@@ -55,6 +137,8 @@ public class Main extends Activity {
     private int threads(){ return Math.max(1,Math.min(4,Runtime.getRuntime().availableProcessors()/2)); }
     @Override public void onCreate(Bundle saved){
         super.onCreate(saved);loadCatalog();
+        settings=getSharedPreferences("tuning3",MODE_PRIVATE);
+        if(settings.getBoolean("gpuRunning",false))settings.edit().putBoolean("gpuBlocked",true).remove("gpuRunning").apply();
         web=new WebView(this);
         web.setBackgroundColor(Color.rgb(9,9,9));
         android.widget.FrameLayout root=new android.widget.FrameLayout(this);
@@ -94,11 +178,11 @@ public class Main extends Activity {
         answer.write(b,0,b.length);
         long now=SystemClock.elapsedRealtime();
         if(count==1)first=now;
-        tokens=count;input=n;
+        tokens=count;input=n;end=now;if(tuning)return;
         if(count==1||now-last>=70){ last=now; stream(); }
     }
     private void stream(){
-        double speed=(tokens-1)*1000.0/Math.max(1,SystemClock.elapsedRealtime()-first);
+        double speed=(tokens-1)*1000.0/Math.max(1,end-first);
         event("reply",new String(answer.toByteArray(),StandardCharsets.UTF_8),Math.max(0,speed));
     }
     private volatile okhttp3.Call transfer;
@@ -168,7 +252,7 @@ public class Main extends Activity {
         }
         if(!part.renameTo(target))throw new IOException("Could not save the verified file.");
     }
-    private void launch(int i,String prompt,int ctx){
+    private void launch(int i,String prompt,int ctx,String action,int selected){
         if(dead||i<0||i>=SIZE.length||!busy.compareAndSet(false,true))return;
         stop=false;
         runOnUiThread(()->{if(!dead)web.setKeepScreenOn(true);});
@@ -176,16 +260,32 @@ public class Main extends Activity {
             String result="done",message="";
             tokens=0;
             try{
-                if(prompt==null){download(i);result="installed";}
+                if(action.equals("vision")){
+                    for(int k=VISION;k<=PROJ&&!stop;k++)if(!ready(k))download(k);
+                    result="visionReady";
+                }else if(prompt==null){download(i);result="installed";}
                 else{
                     if(ctx!=2048&&ctx!=4096&&ctx!=8192)throw new IOException("Invalid context.");
                     if(memory().lowMemory||memory().availMem<SIZE[i]+260000000L)throw new IOException("Low memory. Close other apps and try again.");
-                    answer.reset();first=last=0;
-                    int code=infer(file(i,false).getPath(),prompt.getBytes(StandardCharsets.UTF_8),ctx,threads());
+                    if(action.equals("tune")){
+                        benchmark(i,ctx);result="tuned";
+                    }else{
+                    byte[] pic=action.equals("photo")?photo:null;
+                    if(action.equals("photo") && pic==null)throw new IOException("Select a photo first.");
+                    int config=selected==0?settings.getInt(profile(i,ctx),threads()):selected;
+                    if(config<0&&(!hasGPU()||settings.getBoolean("gpuBlocked",false)))config=threads();
+                    if(pic!=null)config=threads();
+                    int code=run(i,prompt,ctx,config,pic==null?512:160,pic);
+                    if(config<0 && code<0 && code!=-2 && !stop && tokens==0){
+                        config=threads();
+                        code=run(i,prompt,ctx,config,512,null);
+                    }
+                    if(pic!=null)photo=null;
                     if(tokens>0)stream();
                     if(code==-2)throw new IOException("Conversation too long. Start a new chat or raise context.");
                     if(code<0||tokens==0)throw new IOException("No reply. Try a smaller context or free some memory.");
-                    message=input+" in + "+tokens+" out"+(code==1?" - Limit reached":"");
+                    message=(pic!=null?"Vision":device(config))+" / "+input+" in + "+tokens+" out"+(code==1?" - Limit reached":"");
+                    }
                 }
             }catch(Exception e){result="error";message=e.getMessage()==null?"Please retry.":e.getMessage(); if(message.length()>135||message.contains("https://"))message="Network interrupted. Check your connection and resume."; }
             boolean canceled=stop;
@@ -202,20 +302,57 @@ public class Main extends Activity {
                 installed.put(file(i,false).length()==SIZE[i]);
                 partial.put(file(i,true).length());
             }
-            return new JSONObject().put("catalog",catalog).put("phone",Build.MANUFACTURER+" "+Build.MODEL)
+            return new JSONObject().put("gpu",hasGPU()&&!settings.getBoolean("gpuBlocked",false))
+                .put("vision",ready(VISION)&&ready(PROJ)).put("catalog",catalog).put("phone",Build.MANUFACTURER+" "+Build.MODEL)
                 .put("chip",Build.VERSION.SDK_INT>=31?Build.SOC_MODEL:Build.HARDWARE)
                 .put("cores",Runtime.getRuntime().availableProcessors()).put("threads",threads())
                 .put("ram",m.totalMem).put("free",m.availMem).put("disk",getFilesDir().getUsableSpace())
                 .put("installed",installed).put("partial",partial).toString();
         }
-        @JavascriptInterface public void fetch(int i){launch(i,null,0);}
-        @JavascriptInterface public void send(int i,String text,int ctx){launch(i,text,ctx);}
+        @JavascriptInterface public void fetch(int i){launch(i,null,0,"install",0);}
+        @JavascriptInterface public void send(int i,String text,int ctx,int device){launch(i,text,ctx,"text",device);}
+        @JavascriptInterface public String scores(int i,int ctx){return settings.getString(profile(i,ctx)+"-scores","");}
+        @JavascriptInterface public String engine(int i,int ctx){
+            int config=settings.getInt(profile(i,ctx),threads());
+            if(config<0&&settings.getBoolean("gpuBlocked",false))config=threads();
+            return device(config);
+        }
+        @JavascriptInterface public void tune(int i,int ctx){launch(i,"",ctx,"tune",0);}
+        @JavascriptInterface public void getVision(){launch(VISION,null,2048,"vision",0);}
+        @JavascriptInterface public void clearImage(){photo=null;}
+        @JavascriptInterface public void askImage(String question){
+            String prompt="<|im_start|>User:<__media__>"+question+"<end_of_utterance>\nAssistant:";
+            launch(VISION,prompt,2048,"photo",0);
+        }
+        @JavascriptInterface public void example(){
+            android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(480,360,android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas c=new android.graphics.Canvas(b);
+            android.graphics.Paint p=new android.graphics.Paint(1);
+            c.drawColor(0xff76cafa);
+            p.setColor(0xffffdb28);c.drawCircle(394,67,40,p);
+            p.setColor(0xff52ae47);c.drawRect(0,256,480,360,p);
+            p.setColor(0xffda382a);c.drawRect(115,148,345,300,p);
+            android.graphics.Path roof=new android.graphics.Path();
+            roof.moveTo(85,150);roof.lineTo(230,45);roof.lineTo(375,150);roof.close();
+            p.setColor(0xff362a29);c.drawPath(roof,p);c.drawRect(209,212,251,300,p);
+            p.setColor(0xffffffff);c.drawRect(138,180,187,233,p);c.drawRect(273,180,322,233,p);
+            ByteArrayOutputStream out=new ByteArrayOutputStream();
+            b.compress(android.graphics.Bitmap.CompressFormat.JPEG,95,out);b.recycle();
+            photo=out.toByteArray();event("image",android.util.Base64.encodeToString(photo,2),0);
+        }
+        @JavascriptInterface public void pick(){
+            runOnUiThread(()->{
+                android.content.Intent intent=new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
+                intent.setType("image/*");intent.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+                try{startActivityForResult(intent,91);}catch(Exception e){event("photoError","Image picker unavailable.",0);}
+            });
+        }
         @JavascriptInterface public void halt(){stop=true;cancel();okhttp3.Call c=transfer;if(c!=null)c.cancel();}
         @JavascriptInterface public boolean staged(int i){
             return i>=0&&i<SIZE.length&&new File(getExternalFilesDir(null),stagedName(i)).length()==SIZE[i];
         }
         @JavascriptInterface public void exit(){runOnUiThread(()->finish());}
-        @JavascriptInterface public boolean remove(int i){return i>=0&&i<=1&&!busy.get()&&file(i,false).delete();}
+        @JavascriptInterface public boolean remove(int i){return i>=0&&i<SIZE.length&&!busy.get()&&file(i,false).delete();}
     }
 }
 
