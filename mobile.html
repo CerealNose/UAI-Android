@@ -1,0 +1,253 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline'">
+<title>UAI</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--hot:#ff6032;--dim:#b6b3b1;--line:#303030}
+body{margin:0 auto;background:#090909;color:#faf8f5;font:15px/1.45 Arial,sans-serif;max-width:620px;padding:0 5vw}
+[hidden]{display:none!important}
+button,select,textarea{font:inherit;border:none;color:inherit}
+button{font-weight:600;background:none;cursor:pointer;min-height:44px;padding:8px;border-radius:12px}
+button:disabled{opacity:.45}button:active{filter:brightness(1.35)}
+.row,header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{height:62px;border-bottom:1px solid #292929}
+.logo{font-size:26px;letter-spacing:-1.6px;font-weight:800}
+.logo:before{content:"";display:inline-block;width:24px;height:19px;margin-right:7px;transform:skewX(-20deg);background:repeating-linear-gradient(90deg,var(--hot) 0 5px,transparent 5px 8px)}
+small,.tag{font:11px/1.35 monospace;letter-spacing:1px;text-transform:uppercase}
+.tag,em{color:var(--hot);font-style:normal}
+#chip{display:flex;align-items:center;color:#cdc9c6;gap:7px}
+#chip:before{content:'';width:7px;height:7px;background:var(--hot);border-radius:100%}
+.hero{position:relative;display:flex;align-items:center;height:clamp(145px,22vh,205px)}
+canvas{position:absolute;width:57%;right:-5%;height:100%;z-index:-1}
+h1,h2,p{margin:0}h1{font-size:clamp(36px,10.5vw,53px);letter-spacing:-.068em;line-height:1.01}
+h2{font-size:22px;letter-spacing:-.85px}
+p{font-size:14px;color:var(--dim)}
+#hardware{width:100%;border:1px solid var(--line);background:#151515;padding:12px 14px;margin-bottom:22px;text-align:left}
+#hardware strong{font-size:15px;letter-spacing:-.4px;display:block}
+#hardware span{display:block;color:#aaa;font-size:12px;font-weight:400}
+#hardware b{color:var(--hot);font-size:22px}
+.modes{display:flex;gap:10px;margin:13px 0}
+.modes button{position:relative;width:50%;text-align:left;background:#141414;border:1px solid #363636;padding:15px 12px;letter-spacing:-.35px;font-size:16px}
+.modes button:after{content:'';position:absolute;right:11px;top:19px;width:11px;height:11px;border:1px solid #656565;border-radius:50%}
+.modes button.on{border-color:var(--hot);color:#ff875d;background:linear-gradient(135deg,#401f13,#201713)}
+.modes button.on:after{background:var(--hot);box-shadow:inset 0 0 0 2px #28140d;border-color:var(--hot)}
+.modes span{display:block;color:#c2bdba;letter-spacing:0;font-size:12px;font-weight:400;margin-top:7px}
+.card{background:linear-gradient(115deg,#222,#141414);border:1px solid #363636;border-radius:17px;padding:18px}
+.card h2{margin:8px 0 5px}
+.action{width:100%;padding:15px 10px;margin-top:15px;background:var(--hot);color:#180a05;font-size:16px}
+.line{background:#393634;height:5px;border-radius:5px;margin:12px 0;overflow:hidden}
+.line div{height:100%;background:var(--hot);width:0}
+#msg,#stats{font-size:13px;color:#c7c2bf}
+#remove{color:#bbb;font-size:13px;width:100%}
+#home{padding-bottom:25px}
+#chat{display:flex;flex-direction:column;height:calc(100vh - 62px);height:calc(100dvh - 62px)}
+#chat .row{padding:8px 0}
+#chat h2{font-size:18px}
+#chat button{color:var(--hot)}
+#log{overflow:auto;flex:1;min-height:60px;padding:10px 0}
+.turn{white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:20px;font-size:16px;user-select:text}
+.turn small{display:block;margin-bottom:6px;color:var(--hot)}
+.user{margin-left:12%;background:#252322;border-radius:15px 15px 2px 15px;padding:12px 16px}
+textarea,select{background:#202020;border-radius:11px;padding:12px;min-width:0}
+textarea{flex:1;resize:none;font-size:16px}
+#chat #send{background:var(--hot);color:#111;width:50px;height:50px;font-size:24px}
+dialog{background:#151515;color:white;border:1px solid #484848;border-radius:20px;width:92%;max-width:480px;padding:22px}
+dialog::backdrop{background:#000b}
+dialog .row{border-bottom:1px solid #313131;padding:12px 0;font-size:13px}
+dialog b{max-width:65%;text-align:right;overflow-wrap:anywhere}
+dialog p{margin-top:15px}
+@media(max-width:355px){.modes button:after{display:none}}
+#picker{display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px;padding:3px 0;text-align:left}
+#model{font-size:18px;letter-spacing:-.6px}
+#choose{color:#ff865d;font-size:13px;white-space:nowrap}
+#library{max-height:88vh;padding:16px}
+#library h2{margin:8px 0}
+#options button{display:block;width:100%;background:#222;margin:8px 0;padding:12px 13px;text-align:left;border:1px solid #333}
+#options button.on{background:#301e17;border-color:#ff6032}
+#options b{font-size:15px;display:block}
+#options span{display:block;font:13px/1.5 Arial,sans-serif;color:#bdbab9;margin-top:3px}
+#options small{float:right;color:#ff946f;font-size:10px;letter-spacing:0}
+#options button:disabled{opacity:.65}
+#library .row{padding:0;border:0}
+#library .row button{color:#ff865d;font-size:15px}
+#stats{font-size:10px;letter-spacing:.4px}
+#hint{text-align:left;font-size:13px;font-weight:500;color:#ff946f;opacity:1;min-height:0;padding:10px 0 0}#hint:not(:disabled){min-height:44px}
+#picker{border-bottom:1px solid #393939;margin-bottom:8px}
+#options small{font-size:9px}
+</style>
+<header><div class=logo>UAI</div><small id=chip>On device</small></header>
+<main id=home>
+<div class=hero><canvas></canvas><h1>Your phone.<br><em>Your AI.</em></h1></div>
+<button class=row id=hardware><div><strong id=phone></strong><span id=spec></span></div><b>↗</b></button>
+<h2>Choose your AI</h2>
+<div class=modes>
+<button class=on>Normal<span>6 models · Original safeguards</span></button>
+<button>Uncensored<span>7 models · Fewer refusals</span></button>
+</div>
+<section class=card>
+<div class=row><small class=tag id=badge>Recommended</small><small>Q4_K_M</small></div>
+<button id=picker><span id=model></span><span id=choose>Choose model ↓</span></button><p id=description></p><button id=hint></button>
+<div class=line id=track hidden><div id=fill></div></div>
+<div id=msg role=status></div>
+<button class=action id=main></button></section>
+<button id=remove hidden>Remove model</button>
+</main>
+<section id=chat hidden>
+<div class=row><button id=back>‹ Models</button><h2 id=active></h2><button id=clear>New</button></div>
+<div class=row><small id=stats></small><select id=context aria-label="Context window"><option value=2048>2K</option><option value=4096>4K</option><option value=8192>8K</option></select></div>
+<div id=log aria-live=polite></div>
+<div class=row><textarea rows=2 placeholder="Message your AI…" id=input></textarea><button id=send aria-label="Send or stop">↑</button></div>
+</section>
+<dialog id=library><div class=row><small class=tag id=title></small><button id=done>Close</button></div><h2>Choose a model</h2><p id=budget></p><div id=options></div></dialog>
+<dialog id=details><small class=tag>Hardware check</small><h2>Inside your phone</h2><div id=hw></div>
+<p>UAI uses your CPU. A longer context fits more conversation but can slow replies and use more memory. Chats stay in memory until you start over or close the app.</p><button class=action id=close>Done</button></dialog>
+<dialog id=confirm><h2 id=question></h2><p id=detail></p><button class=action id=yes></button><button id=no style="width:100%">Cancel</button></dialog>
+<script>
+const $=s=>document.querySelector(s),modes=[...document.querySelectorAll('.modes button')];
+const api=window.UAI;
+let info=JSON.parse(api.info()),mode=0,busy=false,reply=null,chatting=false,current='',speed=0;
+const names=['Normal','Uncensored'],catalog=info.catalog;
+const sizes=catalog.map(m=>m.bytes<1e9?Math.round(m.bytes/1e6)+' MB':(m.bytes/1e9).toFixed(2)+' GB');
+const histories=catalog.map(()=>[]),contexts=catalog.map(m=>info.ram>=5500000000&&m.bytes<3e9?4096:2048);
+const kind=()=>catalog[mode].mode;
+const fit=m=>m.bytes<=info.ram*0.5;
+const space=i=>info.installed[i]||info.disk>=catalog[i].bytes-info.partial[i]+150000000;
+function recommend(k){
+ const options=catalog.map((m,i)=>i).filter(i=>{
+  const m=catalog[i];
+  return m.mode===k&&m.name.startsWith('Qwen2.5 ')&&fit(m)&&space(i)&&m.bytes+650000000<info.free;
+ });
+ return options.sort((a,b)=>catalog[b].bytes-catalog[a].bytes)[0]??-1;
+}
+const chosen=names.map((n,k)=>{
+ const ready=info.installed.findIndex((v,i)=>v&&catalog[i].mode===k);
+ const pick=recommend(k);
+ return ready>=0?ready:pick>=0?pick:catalog.findIndex(m=>m.mode===k&&m.task==='Quick replies')
+});
+mode=chosen[0];
+function suggestion(){
+ const best=recommend(kind());
+ const hint=$('#hint');
+ hint.disabled=best<0||best===mode;
+ hint.textContent=best<0?'No comfortable fit right now. Free memory or storage.':best===mode?
+  'Recommended · Largest general model with memory to spare.':
+  'Recommended · '+catalog[best].name+'  →';
+ hint.onclick=()=>{if(best>=0){chosen[kind()]=best;mode=best;home()}}
+}
+function library(){
+ info=JSON.parse(api.info());
+ const list=$('#options');list.textContent='';
+ $('#title').textContent=names[kind()]+' / '+catalog.filter(m=>m.mode===kind()).length+' models';
+ $('#budget').textContent='Model budget: '+gb(info.ram/2)+'. The rest is reserved for Android and the conversation.';
+ const best=recommend(kind());
+ catalog.map((m,i)=>i).sort((a,b)=>Number(b===best)-Number(a===best)).forEach(i=>{
+  const m=catalog[i];
+  if(m.mode!==kind())return;
+  const btn=document.createElement('button'),title=document.createElement('b'),sub=document.createElement('span'),tag=document.createElement('small');
+  if(i===mode)btn.className='on';
+  const tooBig=!fit(m),noSpace=!info.installed[i]&&info.disk<m.bytes-info.partial[i]+150000000;
+  tag.textContent=i===best?'Recommended':tooBig?'Too large':noSpace?'Disk full':info.installed[i]?'Installed':info.partial[i]?'Paused':i===chosen[kind()]?'Selected':'Fits';
+  title.textContent=m.name;sub.textContent=(info.installed[i]?'Installed · ':'')+m.task+' · '+sizes[i];
+  btn.append(tag,title,sub);btn.disabled=tooBig||noSpace;
+  btn.onclick=()=>{chosen[kind()]=i;mode=i;$('#library').close();home()};
+  list.appendChild(btn)
+ });
+ $('#library').showModal()
+}
+$('#picker').onclick=library;$('#done').onclick=()=>$('#library').close();
+const gb=n=>(n/1073741824).toFixed(1)+' GB';
+const safe=s=>s.replace(/<\|/g,'< |');
+function home(){
+ info=JSON.parse(api.info());
+ $('#phone').textContent='Your hardware';
+ $('#spec').textContent=gb(info.ram)+' RAM · '+info.cores+' cores · CPU inference';
+ modes.forEach((el,i)=>{el.classList.toggle('on',kind()===i);el.setAttribute('aria-pressed',kind()===i);el.disabled=busy});
+ const installed=info.installed[mode],partial=info.partial[mode];
+ $('#model').textContent=catalog[mode].name;
+ $('#choose').textContent='Choose model ↓';
+ $('#picker').disabled=false;suggestion();
+ $('#main').disabled=!fit(catalog[mode])||!space(mode);
+ $('#description').textContent='Text · '+sizes[mode]+' · '+contexts[mode]/1024+'K context';
+ $('#badge').textContent=installed?'Ready offline':partial?'Download paused':catalog[mode].task;
+ $('#main').textContent=installed?'Chat with '+names[kind()]+' AI →':(api.staged(mode)?'Import':partial?'Resume':'Download')+' · '+sizes[mode]+' ↓';
+ $('#remove').hidden=!installed;
+ $('#track').hidden=true;$('#msg').textContent=!space(mode)?'Free up storage to continue.':info.ram<3200000000?'Low RAM. This model may run slowly.':'';
+}
+function ask(title,body,label,action){
+ $('#question').textContent=title;$('#detail').textContent=body;$('#yes').textContent=label;
+ $('#yes').onclick=()=>{$('#confirm').close();action()};$('#confirm').showModal();
+}
+$('#no').onclick=()=>$('#confirm').close();
+modes.forEach((e,i)=>e.onclick=()=>{mode=chosen[i];home()});
+$('#hardware').onclick=()=>{
+ info=JSON.parse(api.info());
+ let gpu='Unavailable';
+ try{const gl=document.createElement('canvas').getContext('webgl');const ext=gl.getExtension('WEBGL_debug_renderer_info');gpu=gl.getParameter(ext?ext.UNMASKED_RENDERER_WEBGL:gl.RENDERER);gl.getExtension('WEBGL_lose_context')?.loseContext()}catch(e){}
+ $('#hw').textContent='';
+ for(const [k,v] of Object.entries({'Phone':info.phone,'Chip':info.chip,'Graphics':gpu,'CPU cores':info.cores,'Inference':info.threads+' CPU threads','Available RAM':gb(info.free)+' / '+gb(info.ram),'Free storage':gb(info.disk)})){
+ const el=document.createElement('div');el.className='row';el.textContent=k;const b=document.createElement('b');b.textContent=v;el.appendChild(b);$('#hw').appendChild(el)}
+ $('#details').showModal()
+};
+$('#close').onclick=()=>$('#details').close();
+$('#main').onclick=()=>{
+ if(busy){api.halt();$('#msg').textContent='Pausing…';return}
+ if(info.installed[mode])return openChat();
+ const local=api.staged(mode);
+ ask((local?'Import ':'Download ')+names[kind()]+'?',local?'Check and import the model file from UAI’s app folder.':'This downloads '+sizes[mode]+' from Hugging Face. Use Wi-Fi and keep UAI open. You can pause and resume. Once installed, chat works offline.',local?'Import':'Download',()=>{
+ busy=true;$('#picker').disabled=true;$('#hint').disabled=true;modes.forEach(b=>b.disabled=true);$('#main').textContent='Pause download';$('#track').hidden=false;$('#fill').style.width='0';$('#msg').textContent='Connecting…';api.fetch(mode)
+ })
+};
+$('#remove').onclick=()=>ask('Remove model?','This clears the selected model and its chat from this phone.','Remove',()=>{if(api.remove(mode)){histories[mode]=[];home()}else $('#msg').textContent='Could not remove model.'});
+function bubble(role,text){
+ const el=document.createElement('div');el.className='turn '+role;
+ if(role==='assistant'){const label=document.createElement('small');label.textContent='UAI / '+names[kind()];el.appendChild(label)}
+ const body=document.createElement('span');body.textContent=text;el.appendChild(body);$('#log').appendChild(el);
+ $('#log').scrollTop=$('#log').scrollHeight;return body
+}
+function redraw(){
+ $('#log').textContent='';$('#stats').textContent=catalog[mode].name+' · CPU';
+ if(!histories[mode].length)bubble('assistant','What would you like to work on?');
+ for(const m of histories[mode])bubble(m.role,m.text)
+}
+function openChat(){
+ chatting=true;$('#home').hidden=true;$('#chat').hidden=false;$('#active').textContent=names[kind()];
+ $('#context').value=contexts[mode];redraw();window.scrollTo(0,0)
+}
+function goBack(){
+ if(busy){api.halt();return}
+ if(!chatting){api.exit();return}
+ chatting=false;$('#chat').hidden=true;$('#home').hidden=false;$('#input').blur();$('#input').value='';home();draw()
+}
+$('#back').onclick=goBack;$('#context').onchange=()=>contexts[mode]=Number($('#context').value);
+$('#clear').onclick=()=>{histories[mode]=[];redraw()};
+function lock(flag){busy=flag;$('#clear').disabled=$('#context').disabled=$('#back').disabled=flag;$('#send').textContent=flag?'■':'↑'}
+$('#send').onclick=()=>{
+ if(busy){api.halt();return}
+ const text=$('#input').value.trim();if(!text)return;
+ if(!histories[mode].length)$('#log').textContent='';
+ histories[mode].push({role:'user',text});bubble('user',text);$('#input').value='';
+ reply=bubble('assistant','Reading your message…');current='';speed=0;lock(true);
+ $('#stats').textContent='Running locally…';
+ let prompt='<|im_start|>system\nYou are a helpful assistant.<|im_end|>\n';
+ for(const m of histories[mode])prompt+='<|im_start|>'+m.role+'\n'+safe(m.text)+'<|im_end|>\n';
+ api.send(mode,prompt+'<|im_start|>assistant\n',contexts[mode])
+};
+function receive(type,text,value){
+ if(type==='progress'){$('#fill').style.width=value+'%';$('#msg').textContent=text;return}
+ if(type==='reply'){reply.textContent=current=text;speed=value;$('#stats').textContent=value.toFixed(1)+' tok/s';$('#log').scrollTop=$('#log').scrollHeight;return}
+ if(!chatting){busy=false;home();if(type==='installed')openChat();else $('#msg').textContent=type==='error'?text:'Paused. Resume whenever you’re ready.';return}
+ lock(false);
+ if(current)histories[mode].push({role:'assistant',text:current});
+ else {const prev=histories[mode].pop();$('#input').value=prev.text;reply.textContent=text}
+ $('#stats').textContent=type==='done'?speed.toFixed(1)+' tok/s · '+text:type==='error'?'Try again':'Stopped';
+ $('#log').scrollTop=$('#log').scrollHeight
+}
+home();
+function draw(){let a=$('canvas'),g=a.getContext('2d'),w=a.width=a.clientWidth*2,h=a.height=a.clientHeight*2,s=Math.min(w,h)*.325;g.translate(w*.49,h*.49);g.scale(s,s);g.rotate(-.56);g.globalCompositeOperation='lighter';let glow=g.createRadialGradient(0,0,.2,0,0,1.48);glow.addColorStop(0,'#130b09');glow.addColorStop(.58,'#381005');glow.addColorStop(1,'#09090900');g.fillStyle=glow;g.fillRect(-2,-2,4,4);
+for(let j=0;j<155;j++){let b=j/155*6.283;g.beginPath();for(let k=0;k<=600;k++){let u=k/600*Math.PI*2,v=b+u*2+.5*Math.sin(3*u),r=.94+(.33+.12*Math.sin(3*u))*Math.cos(v),x=r*Math.cos(u),y=r*Math.sin(u)*.72+.34*Math.sin(v)+.14*Math.cos(2*u);g.lineTo(x,y)}g.strokeStyle=j%9?'rgba(255,69,16,.39)':'rgba(255,182,99,.85)';g.lineWidth=j%9?.0016:.003;g.stroke()}}
+draw();window.onresize=draw
+</script></html>
+
+
+

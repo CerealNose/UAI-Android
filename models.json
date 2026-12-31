@@ -1,0 +1,106 @@
+[
+  {
+    "name": "Qwen2.5 1.5B",
+    "task": "Everyday chat",
+    "mode": 0,
+    "path": "bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/9eadc66189c7641e1ddd226b8267a9119b2ce2d4/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf",
+    "bytes": 986048768,
+    "sha256": "1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370"
+  },
+  {
+    "name": "Qwen2.5 1.5B",
+    "task": "Everyday chat",
+    "mode": 1,
+    "path": "mradermacher/Qwen2.5-1.5B-Instruct-uncensored-GGUF/resolve/ecee937554b3b66f89e7eb4fc432b8d8445208e7/Qwen2.5-1.5B-Instruct-uncensored.Q4_K_M.gguf",
+    "bytes": 1117321536,
+    "sha256": "d63b6a7f90ada2b619e3cd87be4e10fe517d22d7eb420287490fd67c51c4bda8"
+  },
+  {
+    "name": "Qwen2.5 0.5B",
+    "task": "Quick replies",
+    "mode": 1,
+    "path": "mradermacher/Qwen2.5-0.5B-Instruct-uncensored-GGUF/resolve/b8b5ec73d7df2f9cc6499a38f5ad96963bbc669b/Qwen2.5-0.5B-Instruct-uncensored.Q4_K_M.gguf",
+    "bytes": 491400544,
+    "sha256": "994e93c26249d47c998a55065d77a6f037aa3d10b7db106126347f938ffff5e3"
+  },
+  {
+    "name": "Dolphin 3.0 3B",
+    "task": "Creative writing",
+    "mode": 1,
+    "path": "bartowski/Dolphin3.0-Qwen2.5-3b-GGUF/resolve/4f84a9b5b7ecc4c49367838cf226677008f37c1e/Dolphin3.0-Qwen2.5-3b-Q4_K_M.gguf",
+    "bytes": 1929906144,
+    "sha256": "0cb1908c5f444e1dc2c5b5619d62ac4957a22ad39cd42f2d0b48e2d8b1c358ab"
+  },
+  {
+    "name": "Qwen Coder 1.5B",
+    "task": "Code assistance",
+    "mode": 1,
+    "path": "mradermacher/Qwen2.5-Coder-1.5B-Instruct-abliterated-GGUF/resolve/502d1522271c6c09b28543ea9226a0c28637927c/Qwen2.5-Coder-1.5B-Instruct-abliterated.Q4_K_M.gguf",
+    "bytes": 1117321856,
+    "sha256": "bd511369c915b7732992dc24e416af0d52cf6735639c0c996557635cad3e7a73"
+  },
+  {
+    "name": "Qwen2.5 3B",
+    "task": "Longer answers",
+    "mode": 1,
+    "path": "mradermacher/Qwen2.5-3B-Instruct-Uncensored-GGUF/resolve/2b78f4a0f52f12c4a11118093479115c91c17347/Qwen2.5-3B-Instruct-Uncensored.Q4_K_M.gguf",
+    "bytes": 1929903008,
+    "sha256": "aacb3831fbbd287d547bccd4bfea54eb193ec552c69420baa3715cae6927f28e"
+  },
+  {
+    "name": "Qwen2.5 7B",
+    "task": "High memory",
+    "mode": 1,
+    "path": "mradermacher/Qwen2.5-7B-Instruct-Uncensored-GGUF/resolve/669af4d90c79de6f6a6087eef5b0b958e5cb6abb/Qwen2.5-7B-Instruct-Uncensored.Q4_K_M.gguf",
+    "bytes": 4683072768,
+    "sha256": "4dbb01df3dcc6b8a824d7799af75e6fb1dd2935f0529603f1e3b29575e9010d5"
+  },
+  {
+    "name": "Qwen2.5 0.5B",
+    "task": "Quick replies",
+    "mode": 0,
+    "path": "bartowski/Qwen2.5-0.5B-Instruct-GGUF/resolve/41ba88dbac95fed2528c92514c131d73eb5a174b/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf",
+    "bytes": 397808192,
+    "sha256": "6eb923e7d26e9cea28811e1a8e852009b21242fb157b26149d3b188f3a8c8653"
+  },
+  {
+    "name": "Qwen2.5 3B",
+    "task": "Longer answers",
+    "mode": 0,
+    "path": "bartowski/Qwen2.5-3B-Instruct-GGUF/resolve/f302c64a2269a69fb27b2f9473b362f5bb8e78d8/Qwen2.5-3B-Instruct-Q4_K_M.gguf",
+    "bytes": 1929903264,
+    "sha256": "9c9f56a391a3abbd5b89d0245bf6106081bcc3173119d4229235dd9d23253f94"
+  },
+  {
+    "name": "Qwen Coder 1.5B",
+    "task": "Code assistance",
+    "mode": 0,
+    "path": "bartowski/Qwen2.5-Coder-1.5B-Instruct-GGUF/resolve/1af47f78b1f9b0c242fabe43f7a365d5a67f3207/Qwen2.5-Coder-1.5B-Instruct-Q4_K_M.gguf",
+    "bytes": 986048800,
+    "sha256": "f530705d447660a4336c329981af164b471b60b974b1d808d57e8ec9fe23b239"
+  },
+  {
+    "name": "SmolLM2 1.7B",
+    "task": "Everyday chat",
+    "mode": 0,
+    "path": "bartowski/SmolLM2-1.7B-Instruct-GGUF/resolve/1f03464768bfcc0319fc50da8ff5fb20b6417ba2/SmolLM2-1.7B-Instruct-Q4_K_M.gguf",
+    "bytes": 1055609824,
+    "sha256": "77665ea4815999596525c636fbeb56ba8b080b46ae85efef4f0d986a139834d7"
+  },
+  {
+    "name": "Qwen2.5 7B",
+    "task": "High memory",
+    "mode": 0,
+    "path": "bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/8911e8a47f92bac19d6f5c64a2e2095bd2f7d031/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
+    "bytes": 4683074240,
+    "sha256": "65b8fcd92af6b4fefa935c625d1ac27ea29dcb6ee14589c55a8f115ceaaa1423"
+  },
+  {
+    "name": "Qwen Coder 0.5B",
+    "task": "Lightweight code",
+    "mode": 1,
+    "path": "mradermacher/Qwen2.5-Coder-0.5B-Instruct-Uncensored-GGUF/resolve/58dd31dc656b775ca7c6dfd67cec9d6837a76bdc/Qwen2.5-Coder-0.5B-Instruct-Uncensored.Q4_K_M.gguf",
+    "bytes": 397808928,
+    "sha256": "33ff78895c05467c614fb1beaed8bca145a77dd4f8f4a43e6ac8fa8d75876828"
+  }
+]

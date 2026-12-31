@@ -1,0 +1,9 @@
+build/
+*.apk
+*.p12
+*.jks
+*.keystore
+*.pass
+*.gguf
+local.properties
+.idea/
